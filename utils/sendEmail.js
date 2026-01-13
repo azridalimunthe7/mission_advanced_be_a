@@ -3,7 +3,8 @@ require("dotenv").config();
 
 const sendEmail = async (email, token) => {
   const transporter = nodemailer.createTransport({
-    service: "gmail",
+    host: process.env.EMAIL_HOST,
+    port: Number(process.env.EMAIL_PORT),
     auth: {
       user: process.env.EMAIL_USER, // email kamu
       pass: process.env.EMAIL_PASS, // app password

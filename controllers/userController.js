@@ -39,7 +39,9 @@ exports.register = async (req, res) => {
       data: newUser,
     });
   } catch (error) {
-    res.status(500).json({ message: "Terjadi kesalahan di server.", error });
+    res
+      .status(500)
+      .json({ message: "Terjadi kesalahan di server.", error: error.message });
   }
 };
 
@@ -47,14 +49,23 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    // Validasi Input
+    if (!email || !password)
+      return res
+        .status(400)
+        .json({ message: "Email dan password wajib diisi!" });
+
+    // Cari user berdasarkan email
     const user = await User.findOne({ where: { email } });
     if (!user)
       return res.status(401).json({ message: "Email atau password salah!" });
 
+    // Validasi password
     const valid = await bcrypt.compare(password, user.password);
     if (!valid)
       return res.status(401).json({ message: "Email atau password salah!" });
 
+    // Membuat token
     require("dotenv").config();
     const token = jwt.sign(
       { id: user.id, email: user.email },
@@ -62,9 +73,12 @@ exports.login = async (req, res) => {
       { expiresIn: "1h" }
     );
 
+    // Respon sukses atau gagal
     res.json({ message: "Login berhasil!", token });
   } catch (error) {
-    res.status(500).json({ message: "Terjadi kesalahan di server.", error });
+    res
+      .status(500)
+      .json({ message: "Terjadi kesalahan di server.", error: error.message });
   }
 };
 
@@ -72,18 +86,23 @@ exports.verifyEmail = async (req, res) => {
   try {
     const { token } = req.query;
 
-    const user = await User.findOne({ where: { verify_token: token } });
+    // Cari user berdasarkan token
+    const user = await User.findOne({
+      where: { verify_token: token },
+    });
 
+    // Respon jika token tidak ditemukan
     if (!user) {
       return res.status(400).json({ message: "Invalid Verification Token" });
     }
 
-    // kosongkan token menjadi null agar tidak bisa dipakai ulang
+    // Kosongkan token menjadi null agar tidak bisa dipakai ulang
     user.verify_token = null;
     await user.save();
 
+    // Respon sukses atau gagal
     res.json({ message: "Email Verified Successfully" });
   } catch (error) {
-    res.status(500).json({ message: "Server error", error });
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };
